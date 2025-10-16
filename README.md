@@ -4,13 +4,38 @@ An intelligent LLM-based agent system that compiles datasets from the internet b
 
 <img src="static/collector_preview.png" alt="Alt text" width="500"/>
 
+## 🚀 Quick Start with Streamlit App (Recommended)
+
+The easiest way to use the agent is through the **Streamlit web interface**:
+
+```bash
+streamlit run app.py
+```
+
+This launches an interactive web application where you can:
+
+- **Configure queries and parameters** in an intuitive sidebar interface
+- **Monitor real-time execution** with live logs and agent reasoning
+- **View results as they're collected** with automatic updates
+- **Track costs and performance** including token usage, API calls, and runtime
+- **Download complete datasets** in JSON format with metadata
+- **Load and review previous runs** from the output history
+- **Adjust agent settings** (models, max iterations, scraping method) without code changes
+
+Each run creates a timestamped folder in `output/` containing:
+- `logs.jsonl` - Detailed execution logs
+- `results.jsonl` - Collected results as they're added
+- `output.json` - Final formatted dataset with metadata
+
+The Streamlit app provides the best user experience with visual feedback, real-time monitoring, and easy parameter tuning.
 
 ## Features
 
-- **Autonomous Planning**: GPT-5 powered planning phase to strategize data collection
+- **Autonomous Planning**: GPT-4.1 powered planning phase to strategize data collection
 - **Dual Scraping Methods**: ScrapeGraphAI for dynamic websites (optional) with BeautifulSoup+GPT fallback/alternative
 - **Parallel Tool Execution**: Async implementation for efficient parallel searches and web scraping
 - **Cost Tracking**: Monitors token usage and API costs in real-time
+- **Interactive Web Interface**: Streamlit app for easy configuration and monitoring
 - **Error Handling**: Robust retry logic and automatic fallback mechanisms
 - **Flexible Output**: Automatically formats results according to the query requirements
 - **Verbose Logging**: Detailed logging of all tool use and agent reasoning
@@ -18,9 +43,9 @@ An intelligent LLM-based agent system that compiles datasets from the internet b
 ## Architecture
 
 ```
-User Query → Planning Agent (GPT-5) → Execution Loop (GPT-5-mini) → Final Formatting (GPT-5) → Output
-                                              ↓
-                                     Tools (Search, Read, Log, Add Result)
+User Query → Planning Agent (GPT-4.1) → Execution Loop (GPT-4.1-mini) → Final Formatting (GPT-4.1) → Output
+                                                  ↓
+                                         Tools (Search, Read, Log, Add Result)
 ```
 
 ## Setup
@@ -36,47 +61,55 @@ Create a `.env` file in the project directory:
 ```env
 OPENAI_API_KEY=your_openai_api_key_here
 SERPER_API_KEY=your_serper_api_key_here
+SCRAPEGRAPHAI_API_KEY=your_scrapegraphai_api_key_here  # Optional
 ```
 
 Or set them as environment variables:
 ```bash
 export OPENAI_API_KEY="your_key"
 export SERPER_API_KEY="your_key"
+export SCRAPEGRAPHAI_API_KEY="your_key"  # Optional
 ```
 
 3. **Get API Keys**:
-   - **OpenAI**: Provided in the task (or from https://platform.openai.com)
-   - **Serper**: Free tier at https://serper.dev
+   - **OpenAI**: From https://platform.openai.com (required)
+   - **Serper**: Free tier at https://serper.dev (required)
+   - **ScrapeGraphAI**: From https://scrapegraphai.com (optional, for advanced web scraping)
+
+4. **Run the app**:
+```bash
+streamlit run app.py
+```
 
 ## Usage
 
-### Basic Usage
+### Streamlit Web Interface (Recommended)
 
-```python
-import asyncio
-from dataset_agent import DatasetAgent
+Launch the interactive web application:
 
-async def run():
-    query = "Find the CEOs of all companies in the S&P 500 whose share price is above $2,000"
-    
-    async with DatasetAgent(
-        OPENAI_API_KEY, 
-        SERPER_API_KEY,
-        default_model="gpt-5-mini",
-        planning_model="gpt-5",
-        final_model="gpt-5",
-        max_iterations=20,
-        scrapegraphai=False  # Set to True if you want to use ScrapeGraphAI
-    ) as agent:
-        result = await agent.compile_dataset(query)
-        print(f"Found {len(result['data'])} entities")
-
-asyncio.run(run())
+```bash
+streamlit run app.py
 ```
 
-### Command Line
+**Key Features:**
+- Real-time log streaming as the agent runs
+- Live cost tracking and performance metrics
+- Easy parameter configuration via sidebar
+- View and download results instantly
+- Load previous runs from output history
+- No coding required - just enter your query and click "Run Agent"
 
-Basic usage:
+**Example Workflow:**
+1. Enter your query (e.g., "Find the top 10 AI startups with over $100M in funding")
+2. Adjust settings in sidebar (model selection, max iterations, scraping method)
+3. Click "Run Agent"
+4. Watch logs and results populate in real-time
+5. Download final dataset with metadata when complete
+
+### Command Line Interface
+
+For programmatic usage or automation:
+
 ```bash
 python dataset_agent.py "Your query here"
 ```
@@ -84,9 +117,9 @@ python dataset_agent.py "Your query here"
 With custom models and parameters:
 ```bash
 python dataset_agent.py "Find top AI companies" \
-    --default-model gpt-5-mini \
-    --planning-model gpt-5 \
-    --final-model gpt-5 \
+    --default-model gpt-4.1-mini \
+    --planning-model gpt-4.1 \
+    --final-model gpt-4.1 \
     --max-iterations 20 \
     --max-retries 5 \
     --retry-delay 3 \
@@ -100,13 +133,40 @@ positional arguments:
   query                 Query for dataset compilation
 
 optional arguments:
-  --default-model       Default model for execution (default: gpt-5-mini)
-  --planning-model      Model for planning phase (default: gpt-5)
-  --final-model         Model for final formatting (default: gpt-5)
-  --max-iterations      Maximum iterations (default: 20)
+  --default-model       Default model for execution (default: gpt-4.1-mini)
+  --planning-model      Model for planning phase (default: gpt-4.1)
+  --final-model         Model for final formatting (default: gpt-4.1)
+  --max-iterations      Maximum iterations (default: 5)
   --max-retries         Maximum API retries (default: 3)
   --retry-delay         Retry delay in seconds (default: 2)
   --debug               Enable debug logging
+  --scrapegraphai       Enable ScrapeGraphAI for web scraping
+```
+
+### Python API
+
+For integration into your own applications:
+
+```python
+import asyncio
+from dataset_agent import DatasetAgent
+
+async def run():
+    query = "Find the CEOs of all companies in the S&P 500 whose share price is above $2,000"
+
+    async with DatasetAgent(
+        OPENAI_API_KEY,
+        SERPER_API_KEY,
+        default_model="gpt-4.1-mini",
+        planning_model="gpt-4.1",
+        final_model="gpt-4.1",
+        max_iterations=20,
+        scrapegraphai=False  # Set to True if you want to use ScrapeGraphAI
+    ) as agent:
+        result = await agent.compile_dataset(query)
+        print(f"Found {len(result['data'])} entities")
+
+asyncio.run(run())
 ```
 
 ### Example Queries
